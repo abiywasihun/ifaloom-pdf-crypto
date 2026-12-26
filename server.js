@@ -11,19 +11,23 @@ import crypto from "node:crypto";
 const execFileAsync = promisify(execFile);
 const app = express();
 
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || "https://ifaloom.com,https://www.ifaloom.com")
+const allowedOrigins = (
+  process.env.ALLOWED_ORIGINS || "https://ifaloom.com,https://www.ifaloom.com"
+)
   .split(",")
-  .map((s) => s.trim())
+  .map((s) => s.trim().replace(/\/+$/, ""))
   .filter(Boolean);
 
 app.use(
   cors({
     origin(origin, cb) {
-      if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
-      return cb(null, false);
+      if (!origin) return cb(null, true);
+      const normalized = origin.replace(/\/+$/, "");
+      return cb(null, allowedOrigins.includes(normalized));
     },
     methods: ["GET", "POST", "OPTIONS"],
     allowedHeaders: ["Content-Type"],
+    exposedHeaders: ["Content-Disposition"],
   })
 );
 app.options("*", cors());
