@@ -20,11 +20,13 @@ app.use(
   cors({
     origin(origin, cb) {
       if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
-      return cb(new Error("CORS origin not allowed"));
+      return cb(null, false);
     },
+    methods: ["GET", "POST", "OPTIONS"],
+    allowedHeaders: ["Content-Type"],
   })
 );
-
+app.options("*", cors());
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 25 * 1024 * 1024 },
@@ -89,6 +91,13 @@ app.post("/unlock", upload.single("file"), async (req, res) => {
   } finally {
     await Promise.allSettled([fs.rm(inPath, { force: true }), fs.rm(outPath, { force: true })]);
   }
+});
+app.use((err, _req, res, _next) => {
+  if (err?.code === "LIMIT_FILE_SIZE") {
+    return res.status(413).send("PDF exceeds 25 MB limit.");
+  }
+  console.error(err);
+  return res.status(500).send(err?.message || "Internal server error.");
 });
 
 const port = Number(process.env.PORT) || 8080;
